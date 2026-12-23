@@ -1,0 +1,50 @@
+.history-changes {
+	border-collapse: collapse;
+	width: 100%;
+}
+
+.history-changes td, .history-changes th {
+	border-bottom: 1px solid #ccc;
+	padding: .5em;
+	text-align: left;
+	vertical-align: top;
+}
+
+.history-diff {
+	font-size: .9rem;
+	max-width: 90vw;
+}
+
+.history-diff .added {
+	background: #d6f5dc;
+	color: #145a27;
+}
+
+.history-diff .context {
+	background: #f1f6ff;
+	color: #264b77;
+}
+
+.history-diff .removed {
+	background: #ffe0e0;
+	color: #8e1720;
+}
+
+.history-diff pre {
+	margin: 0 0 .5em;
+	overflow-x: auto;
+	tab-size: 4;
+}
+
+.history-diff span {
+	display: block;
+	min-height: 1.4em;
+	padding: 0 .4em;
+	white-space: pre;
+}
+
+.history-diff-gap {
+	color: #264b77;
+	font-family: monospace;
+	margin: .35em 0;
+}

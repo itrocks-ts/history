@@ -1,0 +1,2 @@
+compose:
+  '@itrocks/save:Save': '@itrocks/history:SaveWithHistoryUser'

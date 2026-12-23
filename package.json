@@ -1,0 +1,73 @@
+{
+	"author": {
+		"name": "Baptiste Pillot",
+		"email": "baptiste@pillot.fr"
+	},
+	"dependencies": {
+		"@itrocks/action": "latest",
+		"@itrocks/action-request": "latest",
+		"@itrocks/app-dir": "latest",
+		"@itrocks/class-file": "latest",
+		"@itrocks/class-type": "latest",
+		"@itrocks/class-view": "latest",
+		"@itrocks/form-controls": "latest",
+		"@itrocks/length": "latest",
+		"@itrocks/list-properties": "latest",
+		"@itrocks/property-type": "latest",
+		"@itrocks/property-view": "latest",
+		"@itrocks/reflect": "latest",
+		"@itrocks/save": "latest",
+		"@itrocks/sort": "latest",
+		"@itrocks/sql-functions": "latest",
+		"@itrocks/storage": "latest",
+		"@itrocks/storage-event": "latest",
+		"@itrocks/store": "latest",
+		"@itrocks/string-formats": "latest",
+		"@itrocks/template": "latest",
+		"@itrocks/transformer": "latest",
+		"@itrocks/translate": "latest",
+		"@itrocks/user": "latest",
+		"diff": "^9.0.0"
+	},
+	"description": "Records saved object changes and displays their previous and new values",
+	"devDependencies": {
+		"@types/node": "^24.10",
+		"sass": "^1.95",
+		"typescript": "^7.0"
+	},
+	"engines": {
+		"node": ">=24"
+	},
+	"exports": "./cjs/history.js",
+	"files": [
+		"LICENSE",
+		"README.md",
+		"cjs",
+		"config.yaml",
+		"css",
+		"!**/*.map"
+	],
+	"homepage": "https://it.rocks",
+	"keywords": [
+		"audit",
+		"backend",
+		"changes",
+		"history",
+		"it.rocks",
+		"save",
+		"storage"
+	],
+	"license": "LGPL-3.0-or-later",
+	"name": "@itrocks/history",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/itrocks-ts/history.git"
+	},
+	"scripts": {
+		"build": "npm run build:cjs && npm run build:css",
+		"build:cjs": "tsc && node -e \"const fs=require('node:fs');for(const file of ['changes.html','diff.html'])fs.copyFileSync('src/'+file,'cjs/'+file)\"",
+		"build:css": "sass --no-source-map src/history.scss:css/history.css",
+		"test": "npm run build && node --test --test-isolation=none test/*.test.js"
+	},
+	"version": "0.0.1"
+}

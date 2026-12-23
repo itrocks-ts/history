@@ -1,0 +1,10 @@
+{
+	"compilerOptions": {
+		"outDir": ".compiled",
+		"rootDir": "."
+	},
+	"extends": "../tsconfig.json",
+	"include": [
+		"fixtures.ts"
+	]
+}
