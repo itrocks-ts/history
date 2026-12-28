@@ -75,12 +75,10 @@ Absent values and empty invalid dates encode as null.
 Dates encode as ISO strings. Getters and properties marked `SkipWrite` are excluded.
 
 The adapter must provide the storage API plus `transaction(task)` and `withTableLock(type, task)`.
-The before-save event prepares history tables through ordinary reads, allowing the schema maintainer to run before
-transactions. The around-save event serialises writes and saves the target and history atomically.
+The around-save event serialises writes and saves the target and history atomically.
 An error writing history rolls back the target write. Other handlers running before the around-save event retain
-their own transaction boundaries. When calling save from an existing transaction, prepare the required schema first.
+their own transaction boundaries.
 The decorators register storage events on the target class; subclasses inherit them through storage-event.
-The history entry constructor should only construct the entry because it is also called during schema preparation.
 Generic comparison belongs to `AfterChange` in [storage-event](https://github.com/itrocks-ts/storage-event).
 This package filters binary properties and persists the previous values from that event.
 

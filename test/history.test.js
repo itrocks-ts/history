@@ -50,6 +50,19 @@ test('configures each history reference without leaking metadata to sibling clas
 	assert.deepEqual(displayOrderOf(HistoryEntry), ['date', 'user', 'changes'])
 })
 
+test('records a new object without preliminary reads of history or collections', async t =>
+{
+	const source      = createSource()
+	const search      = t.mock.method(source, 'search')
+	const collections = t.mock.method(source, 'readCollectionIds')
+
+	await source.save(Object.assign(new Document(), { subject: 'Initial' }))
+
+	assert.equal(source.entries.length, 1)
+	assert.equal(search.mock.callCount(), 0)
+	assert.equal(collections.mock.callCount(), 0)
+})
+
 test('creates entries only for changed recorded fields', async () =>
 {
 	const object = Object.assign(new Document(), { subject: 'Initial' })

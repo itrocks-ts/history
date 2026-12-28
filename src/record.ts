@@ -15,7 +15,6 @@ import { AfterChange }             from '@itrocks/storage-event'
 import type { AfterChangeContext } from '@itrocks/storage-event'
 import { AroundSave }              from '@itrocks/storage-event'
 import type { AroundSaveContext }  from '@itrocks/storage-event'
-import { BeforeSave }              from '@itrocks/storage-event'
 import { Store }                   from '@itrocks/store'
 import { relative }                from 'node:path'
 import { sep }                     from 'node:path'
@@ -34,13 +33,6 @@ export function History<T extends object>(entryType: new (object: T) => HistoryE
 {
 	return (target: new (...args: any[]) => T) =>
 	{
-		BeforeSave(async (object: T, { source }) =>
-		{
-			const preview = new entryType(object)
-			await source.search(typeOf(preview), { id: -1 })
-			await source.search(Change, { id: -1 })
-			await source.readCollectionIds(source.connectObject(preview, -1), 'changes', Change)
-		})(target)
 		AroundSave((object: T, { save, source }: AroundSaveContext<TransactionalSource, T>) =>
 			source.withTableLock(typeOf(object), () => source.transaction(save))
 		)(target)
