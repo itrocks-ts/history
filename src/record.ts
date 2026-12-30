@@ -9,6 +9,7 @@ import { List }                    from '@itrocks/list-properties'
 import { Binary }                  from '@itrocks/property-type'
 import { DisplayOrder }            from '@itrocks/property-view'
 import { ReflectProperty }         from '@itrocks/reflect'
+import { reverse }                 from '@itrocks/sort'
 import { Sort }                    from '@itrocks/sort'
 import { DataSource }              from '@itrocks/storage'
 import { AfterChange }             from '@itrocks/storage-event'
@@ -69,9 +70,9 @@ export function HistoryOf<P extends string>(property: P)
 	return <T extends HistoryEntry & Record<P, unknown>>(target: Type<T>) =>
 	{
 		DisplayOrder<T>(property, 'date', 'user', 'changes')(target)
-		List<T>(property, 'date', 'user')(target)
-		Representative<T>(property, 'date', 'user')(target)
-		Sort('date', property)(target)
+		List<T>('date', 'user', property)(target)
+		Representative<T>('date', 'user', property)(target)
+		Sort(reverse('date'), 'user', property)(target)
 		Store()(target)
 	}
 }

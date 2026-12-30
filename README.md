@@ -61,7 +61,9 @@ export class TicketHistory extends HistoryEntry
 ```
 
 The base class declares the shared actions and value transformers. `HistoryOf()` creates a separate store
-for each concrete class, lists the reference, date and user, and sorts by date then reference.
+for each concrete class. The list shows the date, user and reference. The default order puts the newest entries
+first, then sorts by user and reference for equal dates.
+See [descending order](https://github.com/itrocks-ts/sort#descending-order) for the `-date` syntax.
 The reference property name is checked by TypeScript. No constructor parameter reflection or runtime import of
 the tracked class is required to configure the entry.
 
