@@ -43,6 +43,18 @@ export class Document
 
 }
 
+@History<Draft>(DocumentHistory, ['date', 'revision'])
+export class Draft
+{
+
+	date?: Date
+
+	revision = 0
+
+	subject = ''
+
+}
+
 export class OtherDocument extends Document
 {}
 

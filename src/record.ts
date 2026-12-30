@@ -30,8 +30,10 @@ interface TransactionalSource extends DataSource
 	withTableLock<T>(type: ObjectOrType, task: () => Promise<T>): Promise<T>
 }
 
-export function History<T extends object>(entryType: new (object: T) => HistoryEntry)
+export function History<T extends object>(entryType: new (object: T) => HistoryEntry, ignore?: readonly (keyof T)[])
 {
+	const ignored = new Set<PropertyKey>(ignore)
+
 	return (target: new (...args: any[]) => T) =>
 	{
 		AroundSave((object: T, { save, source }: AroundSaveContext<TransactionalSource, T>) =>
@@ -40,8 +42,8 @@ export function History<T extends object>(entryType: new (object: T) => HistoryE
 		AfterChange(async (object: T, { changes, created, source }: AfterChangeContext) =>
 		{
 			if (created) return
-			const selected = changes.filter(change =>
-				new ReflectProperty(object, change.property as keyof T).type?.lead !== Binary
+			const selected = changes.filter(({ property }) =>
+				!ignored.has(property) && (new ReflectProperty(object, property as keyof T).type?.lead !== Binary)
 			)
 			if (!selected.length) return
 			const type  = baseType(typeOf(object))

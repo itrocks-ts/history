@@ -21,7 +21,9 @@ npm i @itrocks/history
 ## Record changes
 
 Define a subclass of `HistoryEntry` and apply `HistoryOf(referenceProperty)` to initialise its display, list,
-representative, sort and storage metadata. Apply `History(EntryType)` to the class being tracked to record updates.
+representative, sort and storage metadata. Apply `@History(EntryType)` to the class being tracked to record updates.
+The optional second argument is an array of property names to ignore. TypeScript checks the names against the
+tracked class. These properties are still saved. Omitting the array or passing `[]` adds no exclusions.
 
 ```ts
 import { History }       from '@itrocks/history'
@@ -29,14 +31,18 @@ import { Markdown }      from '@itrocks/markdown'
 import type { Binary }   from '@itrocks/property-type'
 import { TicketHistory } from './ticket-history'
 
-@History(TicketHistory)
+@History(TicketHistory, ['created', 'descriptionBlob', 'modified'])
 export class Ticket
 {
+
+	created = new Date()
 
 	@Markdown(true, false, 'descriptionBlob')
 	description = ''
 
 	descriptionBlob?: Binary
+
+	modified?: Date
 
 }
 ```
@@ -68,8 +74,10 @@ The reference property name is checked by TypeScript. No constructor parameter r
 the tracked class is required to configure the entry.
 
 Creating an object leaves its history empty. Each subsequent save creates one entry if a recorded property changes.
-The first change to a property records its initial value as `before`. Saving unchanged data or changing only
-properties declared as `Binary` creates no entry. Each entry contains `date` (Unix milliseconds), `user` and `changes`.
+The first change to a recorded property stores its initial value as `before`. Saving unchanged data or changing
+only ignored properties creates no entry. Properties declared as `Binary` are always ignored.
+In the example, editing `description` and `modified` together records only `description`.
+Each entry contains `date` (Unix milliseconds), `user` and `changes`.
 Each `Change` stores the property name, the original object identifier (`targetId`) and its JSON-encoded `before`
 value in the `history` table. Object references contain only their identifiers; collections contain identifier arrays.
 Absent values and empty invalid dates encode as null.
@@ -81,8 +89,8 @@ An error writing history rolls back the target write. Other handlers running bef
 their own transaction boundaries.
 The decorators register storage events on the target class; subclasses inherit them through storage-event.
 Generic comparison belongs to `AfterChange` in [storage-event](https://github.com/itrocks-ts/storage-event).
-History skips events where `created` is true. For updates, it filters out binary properties and stores the
-previous values from the event.
+History skips events where `created` is true. For updates, it stores the previous values of recorded properties
+from the event.
 
 ## Display changes
 

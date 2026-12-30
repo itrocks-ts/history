@@ -29,6 +29,7 @@ execFileSync(process.execPath, [compiler, '-p', __dirname + '/tsconfig.json'])
 // Fixtures load after compilation so class-file can register their runtime declarations.
 const { Document }        = require('./.compiled/fixtures')
 const { DocumentHistory } = require('./.compiled/fixtures')
+const { Draft }           = require('./.compiled/fixtures')
 const { OtherDocument }   = require('./.compiled/fixtures')
 const { OtherHistory }    = require('./.compiled/fixtures')
 
@@ -101,6 +102,28 @@ test('ignores creation with a predefined identifier and records the first refere
 	assert.equal(change.property, 'priority')
 	assert.equal(change.before, 'null')
 	assert.equal(await change.after, '7')
+})
+
+test('ignores selected properties only on the configured class', async () =>
+{
+	const source = createSource()
+	const draft  = await source.save(new Draft())
+
+	draft.date = new Date(0)
+	draft.revision ++
+	await source.save(draft)
+	assert.equal(source.entries.length, 0)
+	assert.equal((await source.read(Draft, draft.id)).revision, 1)
+
+	draft.revision ++
+	draft.subject = 'Updated'
+	await source.save(draft)
+	assert.deepEqual(source.entries[0].changes.map(change => change.property), ['subject'])
+
+	const document = await source.save(new Document())
+	document.date = draft.date
+	await source.save(document)
+	assert.deepEqual(source.entries[1].changes.map(change => change.property), ['date'])
 })
 
 test('keeps historical values when the object is deleted and marks the last value unavailable', async () =>
