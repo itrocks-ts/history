@@ -45,6 +45,7 @@
 		"cjs",
 		"config.yaml",
 		"css",
+		"src/model.ts",
 		"!**/*.map"
 	],
 	"homepage": "https://it.rocks",
@@ -69,5 +70,5 @@
 		"build:css": "sass --no-source-map src/history.scss:css/history.css",
 		"test": "npm run build && node --test --test-isolation=none test/*.test.js"
 	},
-	"version": "0.0.3"
+	"version": "0.0.4"
 }
