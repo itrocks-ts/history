@@ -21,7 +21,7 @@ npm i @itrocks/history
 ## Record changes
 
 Define a subclass of `HistoryEntry` and apply `HistoryOf(referenceProperty)` to initialise its display, list,
-representative, sort and storage metadata. Apply `History(EntryType)` to the class being tracked to record its saves.
+representative, sort and storage metadata. Apply `History(EntryType)` to the class being tracked to record updates.
 
 ```ts
 import { History }       from '@itrocks/history'
@@ -67,10 +67,9 @@ See [descending order](https://github.com/itrocks-ts/sort#descending-order) for 
 The reference property name is checked by TypeScript. No constructor parameter reflection or runtime import of
 the tracked class is required to configure the entry.
 
-A successful save creates an entry only when recorded properties changed. Saving unchanged data, or changing only
-binary properties, creates no entry. The entry contains `date` (Unix milliseconds), `user` and `changes`.
-Properties whose declared type is `Binary` are excluded automatically. Initial values are compared with absence on
-creation; empty initial strings and collections are ignored.
+Creating an object leaves its history empty. Each subsequent save creates one entry if a recorded property changes.
+The first change to a property records its initial value as `before`. Saving unchanged data or changing only
+properties declared as `Binary` creates no entry. Each entry contains `date` (Unix milliseconds), `user` and `changes`.
 Each `Change` stores the property name, the original object identifier (`targetId`) and its JSON-encoded `before`
 value in the `history` table. Object references contain only their identifiers; collections contain identifier arrays.
 Absent values and empty invalid dates encode as null.
@@ -82,7 +81,8 @@ An error writing history rolls back the target write. Other handlers running bef
 their own transaction boundaries.
 The decorators register storage events on the target class; subclasses inherit them through storage-event.
 Generic comparison belongs to `AfterChange` in [storage-event](https://github.com/itrocks-ts/storage-event).
-This package filters binary properties and persists the previous values from that event.
+History skips events where `created` is true. For updates, it filters out binary properties and stores the
+previous values from the event.
 
 ## Display changes
 
@@ -124,7 +124,7 @@ Provide the usual transformer, class-view and template integration for HTML outp
 
 ## Verification
 
-`npm test` builds the package and tests comparison, references, exclusions, user isolation, rollback, timestamps,
+`npm test` builds the package and tests creation, updates, references, exclusions, user isolation, rollback, timestamps,
 empty dates, HTML escaping, limited diff context and reconstruction across successive saves using an in-memory adapter.
 
 ## Source organisation

@@ -37,8 +37,9 @@ export function History<T extends object>(entryType: new (object: T) => HistoryE
 		AroundSave((object: T, { save, source }: AroundSaveContext<TransactionalSource, T>) =>
 			source.withTableLock(typeOf(object), () => source.transaction(save))
 		)(target)
-		AfterChange(async (object: T, { changes, source }: AfterChangeContext) =>
+		AfterChange(async (object: T, { changes, created, source }: AfterChangeContext) =>
 		{
+			if (created) return
 			const selected = changes.filter(change =>
 				new ReflectProperty(object, change.property as keyof T).type?.lead !== Binary
 			)

@@ -51,7 +51,7 @@ test('configures each history reference without leaking metadata to sibling clas
 	assert.deepEqual(displayOrderOf(HistoryEntry), ['date', 'user', 'changes'])
 })
 
-test('records a new object without preliminary reads of history or collections', async t =>
+test('creates a new object without history entries or preliminary reads', async t =>
 {
 	const source      = createSource()
 	const search      = t.mock.method(source, 'search')
@@ -59,7 +59,7 @@ test('records a new object without preliminary reads of history or collections',
 
 	await source.save(Object.assign(new Document(), { subject: 'Initial' }))
 
-	assert.equal(source.entries.length, 1)
+	assert.equal(source.entries.length, 0)
 	assert.equal(search.mock.callCount(), 0)
 	assert.equal(collections.mock.callCount(), 0)
 })
@@ -70,9 +70,14 @@ test('creates entries only for changed recorded fields', async () =>
 	const source = createSource()
 
 	await source.save(object)
+	object.subject = 'Updated'
+
+	await source.save(object)
 	assert.equal(source.entries.length, 1)
-	assert.deepEqual(source.entries[0].changes.map(change => change.property), ['subject'])
-	assert.equal(await source.entries[0].changes.find(change => change.property === 'subject').after, '"Initial"')
+	const changes = source.entries[0].changes
+	assert.deepEqual(changes.map(change => change.property), ['subject'])
+	assert.equal(changes[0].before, '"Initial"')
+	assert.equal(await changes[0].after, '"Updated"')
 	object.blob     = 'technical'
 	object.treePath = 'derived'
 
@@ -80,11 +85,30 @@ test('creates entries only for changed recorded fields', async () =>
 	assert.equal(source.entries.length, 1)
 })
 
-test('keeps historical values when the object is deleted and marks the last value unavailable', async () =>
+test('ignores creation with a predefined identifier and records the first reference assignment', async () =>
 {
-	const object = Object.assign(new Document(), { subject: 'First' })
+	const object = Object.assign(new Document(), { subject: 'Initial' })
 	const source = createSource()
 
+	source.connectObject(object, 42)
+	await source.save(object)
+	assert.equal(source.entries.length, 0)
+	object.priority = { id: 7 }
+
+	await source.save(object)
+	assert.equal(source.entries.length, 1)
+	const change = source.entries[0].changes[0]
+	assert.equal(change.property, 'priority')
+	assert.equal(change.before, 'null')
+	assert.equal(await change.after, '7')
+})
+
+test('keeps historical values when the object is deleted and marks the last value unavailable', async () =>
+{
+	const source = createSource()
+	const object = await source.save(new Document())
+
+	object.subject = 'First'
 	await source.save(object)
 	object.subject = 'Second'
 
@@ -100,9 +124,10 @@ test('keeps historical values when the object is deleted and marks the last valu
 
 test('keeps object and class identities separate when finding the next change', async () =>
 {
-	const first  = Object.assign(new Document(), { subject: 'One' })
 	const source = createSource()
+	const first  = await source.save(new Document())
 
+	first.subject = 'One'
 	await source.save(first)
 	const other = Object.assign(new Document(), { subject: 'Other' })
 	await source.save(other)
@@ -130,12 +155,12 @@ test('loads the runtime class so lazy references retain their previous values', 
 
 	await source.save(object)
 	await source.save(object)
-	assert.equal(source.entries.length, 1)
+	assert.equal(source.entries.length, 0)
 	object.assigned = [{ id: 4 }]
 	object.priority = { id: 9 }
 
 	await source.save(object)
-	const changes = Object.fromEntries(source.entries[1].changes.map(change => [change.property, change]))
+	const changes = Object.fromEntries(source.entries[0].changes.map(change => [change.property, change]))
 	assert.equal(changes.priority.before, '7')
 	assert.equal(await changes.priority.after, '9')
 	assert.equal(changes.assigned.before, '[2]')
@@ -160,9 +185,10 @@ test('marks omitted lines only between separate change excerpts', async () =>
 
 test('reconstructs each after value from the next same-field change or current object', async () =>
 {
-	const object = Object.assign(new Document(), { subject: 'First' })
 	const source = createSource()
+	const object = await source.save(new Document())
 
+	object.subject = 'First'
 	await source.save(object)
 	object.priority = { id: 7 }
 
@@ -188,9 +214,11 @@ test('reconstructs each after value from the next same-field change or current o
 
 test('reconstructs earlier reference IDs and lists after later saves', async () =>
 {
-	const object = Object.assign(new Document(), { assigned: [{ id: 2 }], priority: { id: 7 } })
 	const source = createSource()
+	const object = await source.save(new Document())
 
+	object.assigned = [{ id: 2 }]
+	object.priority = { id: 7 }
 	await source.save(object)
 	object.assigned = [{ id: 3 }, { id: 4 }]
 	object.priority = { id: 9 }
@@ -214,13 +242,21 @@ test('records the user in its async context and preserves timestamp precision', 
 
 	await Promise.all(sources.map((source, index) => withHistoryUser({ id: index + 10 }, async () =>
 	{
-		await Promise.resolve()
-		await source.save(Object.assign(new Document(), { subject: 'Author ' + index }))
+		const object = await source.save(new Document())
+
+		object.subject = `Author ${index}`
+
+		await source.save(object)
 	})))
 	assert.equal(sources[0].entries[0].user.id, 10)
 	assert.equal(sources[1].entries[0].user.id, 11)
 	assert.ok(Math.abs(sources[0].entries[0].date - Date.now()) < 5000)
-	await sources[0].save(Object.assign(new Document(), { subject: 'Without author' }))
+
+	const object = await sources[0].read(Document)
+
+	object.subject = 'Without author'
+
+	await sources[0].save(object)
 	assert.equal(sources[0].entries[1].user, undefined)
 })
 
@@ -233,7 +269,7 @@ test('renders a text change once across both value columns', async () =>
 	object.subject = 'After'
 
 	await source.save(object)
-	const html = String(await changesOutput(source.entries[1].changes))
+	const html = String(await changesOutput(source.entries[0].changes))
 	assert.ok(html.includes('colspan="2"'))
 	assert.ok(html.includes('-Before'))
 	assert.ok(html.includes('+After'))
@@ -250,7 +286,7 @@ test('rolls back the object if history cannot be saved', async () =>
 
 	await assert.rejects(source.save(object), /history failed/)
 	assert.equal((await source.read(Document)).subject, 'Before')
-	assert.equal(source.entries.length, 1)
+	assert.equal(source.entries.length, 0)
 })
 
 test('shows limited context and safe coloured additions and removals', async () =>
@@ -289,7 +325,7 @@ test('stores old and new values and reference IDs', async () =>
 	object.subject  = 'After'
 
 	await source.save(object)
-	const changes = Object.fromEntries(source.entries[1].changes.map(change => [change.property, change]))
+	const changes = Object.fromEntries(source.entries[0].changes.map(change => [change.property, change]))
 	assert.equal(changes.subject.before, '"Before"')
 	assert.equal(await changes.subject.after, '"After"')
 	assert.equal(changes.assigned.before, '[2]')
@@ -300,9 +336,11 @@ test('stores old and new values and reference IDs', async () =>
 
 test('treats empty optional dates as absent and escapes plain text', async () =>
 {
-	const object = Object.assign(new Document(), { date: new Date(''), subject: '<script>bad</script>' })
 	const source = createSource()
+	const object = await source.save(new Document())
 
+	object.date    = new Date('')
+	object.subject = '<script>bad</script>'
 	await source.save(object)
 	assert.ok(!source.entries[0].changes.some(change => change.property === 'date'))
 	const change = source.entries[0].changes.find(change => change.property === 'subject')
